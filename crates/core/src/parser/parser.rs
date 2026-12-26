@@ -1056,6 +1056,30 @@ mod test {
     use crate::runtime::{Runtime, RuntimeBuilder, Template};
 
     #[test]
+    fn test_variable_starting_with_literal() {
+        let options = Language::default();
+        for name in [
+            "nilsson",
+            "nullable",
+            "empty_cart",
+            "blank-line",
+            "trueish",
+            "false_alarm",
+        ] {
+            let text = format!("{{{{ {name} }}}}{{{{{name}-}}}}");
+            let template = parse(&text, &options).map(Template::new).unwrap();
+
+            let runtime = RuntimeBuilder::new().build();
+            runtime.set_global(name.into(), Value::scalar("x"));
+            assert_eq!(template.render(&runtime).unwrap(), "xx", "{name}");
+        }
+
+        let template = parse("{{true-}}{{false}}", &options).map(Template::new);
+        let runtime = RuntimeBuilder::new().build();
+        assert_eq!(template.unwrap().render(&runtime).unwrap(), "truefalse");
+    }
+
+    #[test]
     fn test_parse_literal() {
         let nil = LiquidParser::parse(Rule::Literal, "nil")
             .unwrap()

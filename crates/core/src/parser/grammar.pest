@@ -27,7 +27,8 @@ Raw = @{ (!(TagStart | ExpressionStart) ~ ANY)+ }
 
 
 // Inner parsing
-Identifier = @{ (ASCII_ALPHA | "_" | NON_WHITESPACE_CONTROL_HYPHEN) ~ (ASCII_ALPHANUMERIC | "_" | NON_WHITESPACE_CONTROL_HYPHEN)* }
+IdentifierChar = _{ ASCII_ALPHANUMERIC | "_" | NON_WHITESPACE_CONTROL_HYPHEN }
+Identifier = @{ (ASCII_ALPHA | "_" | NON_WHITESPACE_CONTROL_HYPHEN) ~ IdentifierChar* }
 
 Variable = ${ Identifier
             ~ ( ("." ~ Identifier)
@@ -42,16 +43,16 @@ KeywordFilterArgument = {Identifier ~ ":" ~ Value}
 FilterArgument = _{KeywordFilterArgument | PositionalFilterArgument }
 
 // Literals
-NilLiteral = @{ "nil" | "null" }
-EmptyLiteral = @{ "empty" }
-BlankLiteral = @{ "blank" }
+NilLiteral = @{ ("nil" | "null") ~ !IdentifierChar }
+EmptyLiteral = @{ "empty" ~ !IdentifierChar }
+BlankLiteral = @{ "blank" ~ !IdentifierChar }
 StringLiteral = @{ ("'" ~ (!"'" ~ ANY)* ~ "'")
 		        		 | ("\"" ~ (!"\"" ~ ANY)* ~ "\"") }
 
 IntegerLiteral = @{ ("+" | "-")? ~ ASCII_DIGIT+ }
 FloatLiteral = @{ ("+" | "-")? ~ ASCII_DIGIT+ ~ "." ~ ASCII_DIGIT+ }
 
-BooleanLiteral = @{ "true" | "false" }
+BooleanLiteral = @{ ("true" | "false") ~ !IdentifierChar }
 
 Literal = { NilLiteral | EmptyLiteral | BlankLiteral | StringLiteral | FloatLiteral | IntegerLiteral | BooleanLiteral }
 
