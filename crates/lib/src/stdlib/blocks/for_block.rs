@@ -614,11 +614,10 @@ fn iter_array(
     reversed: bool,
 ) -> Vec<ValueCow<'_>> {
     let offset = ::std::cmp::min(offset, range.len());
-    let limit = limit
-        .map(|l| ::std::cmp::min(l, range.len()))
-        .unwrap_or_else(|| range.len() - offset);
     range.drain(0..offset);
-    range.resize(limit, Value::Nil.into());
+    if let Some(limit) = limit {
+        range.truncate(limit);
+    }
 
     if reversed {
         range.reverse();
@@ -824,6 +823,25 @@ mod test {
         let runtime = RuntimeBuilder::new().build();
         let output = template.render(&runtime).unwrap();
         assert_eq!(output, "5 6 ");
+    }
+
+    #[test]
+    fn offset_and_limit_past_the_end() {
+        for (args, expected) in [
+            ("limit:3 offset:3", "[4][5]"),
+            ("limit:10 offset:4", "[5]"),
+            ("limit:2 offset:5", "none"),
+            ("limit:2 offset:9", "none"),
+        ] {
+            let text = format!(
+                "{{% for i in (1..5) {args} %}}[{{{{ i }}}}]{{% else %}}none{{% endfor %}}"
+            );
+            let template = parser::parse(&text, &options()).map(Template::new).unwrap();
+
+            let runtime = RuntimeBuilder::new().build();
+            let output = template.render(&runtime).unwrap();
+            assert_eq!(output, expected, "{args}");
+        }
     }
 
     #[test]
