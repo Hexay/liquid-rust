@@ -83,7 +83,7 @@ impl Filter for SliceFilter {
             ))
         } else {
             let input = input.to_kstr();
-            let (offset, length) = canonicalize_slice(offset, length, input.len());
+            let (offset, length) = canonicalize_slice(offset, length, input.chars().count());
             Ok(Value::scalar(
                 input.chars().skip(offset).take(length).collect::<String>(),
             ))
@@ -152,5 +152,13 @@ mod tests {
             -1
         )
         .unwrap_err();
+    }
+
+    #[test]
+    fn unit_slice_negative_offset_counts_characters() {
+        assert_eq!(
+            liquid_core::call_filter!(Slice, "Ünïcödé", -2, 2).unwrap(),
+            liquid_core::value!("dé")
+        );
     }
 }

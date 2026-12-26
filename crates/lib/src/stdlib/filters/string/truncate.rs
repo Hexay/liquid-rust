@@ -74,15 +74,10 @@ impl Filter for TruncateFilter {
 
         let length = args.length.unwrap_or(50) as usize;
         let truncate_string = args.ellipsis.unwrap_or_else(|| "...".into());
-        let diff = if length >= truncate_string.len() {
-            length - truncate_string.len()
-        } else {
-            0
-        };
-        let l = cmp::max(diff, 0);
+        let l = length.saturating_sub(truncate_string.graphemes(true).count());
 
         let input_string = input.to_kstr();
-        let result = if length < input_string.len() {
+        let result = if length < input_string.graphemes(true).count() {
             let result = UnicodeSegmentation::graphemes(input_string.as_str(), true)
                 .take(l)
                 .collect::<Vec<&str>>()
@@ -242,7 +237,7 @@ mod tests {
 
         // Note that the 🇷🇺🇸🇹 is treated as a single grapheme cluster.
         assert_eq!(
-            liquid_core::call_filter!(Truncate, "Here is a RUST: 🇷🇺🇸🇹.", 20i64).unwrap(),
+            liquid_core::call_filter!(Truncate, "Here is a RUST: 🇷🇺🇸🇹, too.", 20i64).unwrap(),
             liquid_core::value!("Here is a RUST: 🇷🇺...")
         );
     }
@@ -300,6 +295,18 @@ mod tests {
         assert_eq!(
             liquid_core::call_filter!(TruncateWords, "", 1_i64).unwrap(),
             liquid_core::value!("")
+        );
+    }
+
+    #[test]
+    fn unit_truncate_counts_characters() {
+        assert_eq!(
+            liquid_core::call_filter!(Truncate, "Ünïcödé", 7i64).unwrap(),
+            liquid_core::value!("Ünïcödé")
+        );
+        assert_eq!(
+            liquid_core::call_filter!(Truncate, "abcdefghij", 5i64, "…").unwrap(),
+            liquid_core::value!("abcd…")
         );
     }
 }

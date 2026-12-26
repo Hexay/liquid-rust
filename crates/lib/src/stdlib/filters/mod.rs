@@ -45,7 +45,7 @@ struct SizeFilter;
 impl Filter for SizeFilter {
     fn evaluate(&self, input: &dyn ValueView, _runtime: &dyn Runtime) -> Result<Value> {
         if let Some(x) = input.as_scalar() {
-            Ok(Value::scalar(x.to_kstr().len() as i64))
+            Ok(Value::scalar(x.to_kstr().chars().count() as i64))
         } else if let Some(x) = input.as_array() {
             Ok(Value::scalar(x.size()))
         } else if let Some(x) = input.as_object() {
@@ -104,6 +104,10 @@ mod tests {
         assert_eq!(
             liquid_core::call_filter!(Size, "this has 22 characters").unwrap(),
             Value::scalar(22f64)
+        );
+        assert_eq!(
+            liquid_core::call_filter!(Size, "Ünïcödé").unwrap(),
+            Value::scalar(7f64)
         );
         assert_eq!(
             liquid_core::call_filter!(
